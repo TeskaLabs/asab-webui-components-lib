@@ -354,11 +354,9 @@ function DataTableCardPill2({ isLoading, rowHeight }) {
 	const { getParam, watchParams, getAllParams, removeMultiPill, removeSinglePill } = useDataTableContext();
 
 	const displayPillArea = useMemo(() => {
-		if (getAllParams() && Object.keys(getAllParams()).some(key => key.startsWith('a') || key.startsWith('r'))) {
-			return true;
-		} else {
-			return false;
-		}
+		const params = getAllParams();
+
+		return Boolean(params && Object.keys(params).some(key => key.startsWith('a') || key.startsWith('r')));
 	}, [watchParams]);
 
 	return(
@@ -377,26 +375,26 @@ function DataTableCardPill2({ isLoading, rowHeight }) {
 									key={`${key}${val}`}
 									className='datatable-cardpill mx-1'
 								>
-				<DataTableBadge
-					item={key}
-					value={val}
-					isLoading={isLoading}
-					onRemove={() => removeMultiPill(key, val)}
-				/>
-			</span>
+									<DataTableBadge
+										item={key}
+										value={val}
+										isLoading={isLoading}
+										onRemove={() => removeMultiPill(key, val)}
+									/>
+								</span>
 							))
 							:
 							<span
 								key={`${key}${value}`}
 								className='datatable-cardpill mx-1'
 							>
-			<DataTableBadge
-				item={key}
-				value={value}
-				isLoading={isLoading}
-				onRemove={() => removeSinglePill(key)}
-			/>
-		</span>
+								<DataTableBadge
+									item={key}
+									value={value}
+									isLoading={isLoading}
+									onRemove={() => removeSinglePill(key)}
+								/>
+							</span>
 					);
 				} else {
 					return null;
@@ -411,6 +409,7 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 	const { getFilterFieldLabel, getNormalizedFieldItems, getCustomPill } = useDataTableContext();
 	const { t } = useTranslation();
 	let fieldKey;
+
 	if (item.startsWith('r')) {
 		fieldKey = item;
 	} else {
