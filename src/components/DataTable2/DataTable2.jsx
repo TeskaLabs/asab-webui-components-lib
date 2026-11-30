@@ -356,56 +356,98 @@ function DataTableCardPill2({ isLoading, rowHeight }) {
 	const displayPillArea = useMemo(() => {
 		const params = getAllParams();
 
-		return Boolean(params && Object.keys(params).some(key => key.startsWith('a')));
+		return Boolean(params && Object.keys(params).some(key => key.startsWith('a') || key.startsWith('r')));
 	}, [watchParams]);
 
-	return(
+	const params = getAllParams() || {};
+
+	// Collects filter parameters to render pills, grouping range boundaries into a single item
+	const badgeItems = Object.keys(params).reduce((items, paramKey) => {
+		// Ignore parameters that are not advanced filters (a) or range filters (r)
+		if (!paramKey.startsWith('a') && !paramKey.startsWith('r')) {
+			return items;
+		}
+
+		// Group range parameters by their prefix (e.g. r_c.tsc and r_c.tec become r_c). Keep the original parameter key for advanced filters
+		const key = paramKey.startsWith('r')
+			? paramKey.split('.')[0]
+			: paramKey;
+
+		// Add the filter only once to avoid rendering duplicate pills for range boundaries
+		if (!items.some(item => item.key === key)) {
+			items.push({ key, paramKey });
+		}
+
+		// Return the collected filter items for the next iteration
+		return items;
+	}, []);
+
+	return (
 		displayPillArea &&
-		<div className='datatable-cardpill-area' style={{ minHeight: rowHeight }}>
-			{Object.keys(getAllParams()).map((key) => {
-				if (key.startsWith('a')) {
-					const value = getParam(key, {splitBy: ','});
-					return (
-						(value.length > 1) ?
-							value.map(val => (
+			<div className='datatable-cardpill-area' style={{ minHeight: rowHeight }}>
+				{badgeItems.map(({ key, paramKey }) => {
+					if (key.startsWith('a')) {
+						const value = getParam(paramKey, { splitBy: ',' });
+						return Array.isArray(value) && value.length > 1
+							? value.map(val => (
 								<span
-									key={`${key}${val}`}
+									key={`${paramKey}-${val}`}
 									className='datatable-cardpill mx-1'
 								>
 									<DataTableBadge
-										item={key}
+										item={paramKey}
 										value={val}
 										isLoading={isLoading}
-										onRemove={() => removeMultiPill(key, val)}
+										onRemove={() => removeMultiPill(paramKey, val)}
 									/>
 								</span>
 							))
-						:
+							:
+								<span
+									key={paramKey}
+									className='datatable-cardpill mx-1'
+								>
+									<DataTableBadge
+										item={paramKey}
+										value={value}
+										isLoading={isLoading}
+										onRemove={() => removeSinglePill(paramKey)}
+									/>
+								</span>
+					}
+
+					if (key.startsWith('r')) {
+						return (
 							<span
-								key={`${key}${value}`}
+								key={key}
 								className='datatable-cardpill mx-1'
 							>
 								<DataTableBadge
 									item={key}
-									value={value}
+									value={getParam(paramKey)}
 									isLoading={isLoading}
-									onRemove={() => removeSinglePill(key)}
 								/>
 							</span>
-					)
-				} else {
+						);
+					}
+
 					return null;
-				}
-			})}
-		</div>
-	)
+				})}
+			</div>
+	);
 }
 
 // Render a filter badge with custom or default content
 function DataTableBadge({ item, value, isLoading, onRemove }) {
 	const { getFilterFieldLabel, getNormalizedFieldItems, getCustomPill } = useDataTableContext();
 	const { t } = useTranslation();
-	const fieldKey = item.substring(1);
+
+	/*
+		Resolves the logical filter key used to retrieve a custom pill or filter label.
+		Range parameters (e.g. r_c.tsc and r_c.tec) share the same key (r_c),
+		while advanced filter keys have their leading 'a' prefix removed.
+	*/
+	const fieldKey = item.startsWith('r') ? item.split('.')[0] : item.substring(1);
 
 	// Get custom pill
 	const CustomBadge = getCustomPill(fieldKey);
@@ -417,6 +459,7 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 	const normalizedFieldItems = getNormalizedFieldItems(fieldKey);
 
 	let displayValue = Array.isArray(value) ? value[0] : value;
+
 	if (normalizedFieldItems) {
 		const matchingItem = normalizedFieldItems.find(item => item.value === displayValue);
 		if (matchingItem) {
@@ -425,9 +468,9 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 	}
 
 	return (
-		<Badge color='primary' pill>
+		<Badge pill color='primary'>
 			{`${getFilterFieldLabel(fieldKey)}: ${displayValue}`}
-			{(isLoading == true) ?
+			{isLoading ?
 				<i
 					className='bi bi-x ps-1'
 					title={t('General|Remove')}
@@ -440,7 +483,7 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 				/>
 			}
 		</Badge>
-	)
+	);
 }
 
 // Inner sorting function
