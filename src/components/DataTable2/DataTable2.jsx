@@ -361,20 +361,24 @@ function DataTableCardPill2({ isLoading, rowHeight }) {
 
 	const params = getAllParams() || {};
 
-	// Groups range parameters by their common key to display one badge per range
+	// Collects filter parameters to render pills, grouping range boundaries into a single item
 	const badgeItems = Object.keys(params).reduce((items, paramKey) => {
+		// Ignore parameters that are not advanced filters (a) or range filters (r)
 		if (!paramKey.startsWith('a') && !paramKey.startsWith('r')) {
 			return items;
 		}
 
+		// Group range parameters by their prefix (e.g. r_c.tsc and r_c.tec become r_c). Keep the original parameter key for advanced filters
 		const key = paramKey.startsWith('r')
 			? paramKey.split('.')[0]
 			: paramKey;
 
+		// Add the filter only once to avoid rendering duplicate pills for range boundaries
 		if (!items.some(item => item.key === key)) {
 			items.push({ key, paramKey });
 		}
 
+		// Return the collected filter items for the next iteration
 		return items;
 	}, []);
 
@@ -438,7 +442,11 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 	const { getFilterFieldLabel, getNormalizedFieldItems, getCustomPill } = useDataTableContext();
 	const { t } = useTranslation();
 
-	// Gets the logical field key for custom or default badge lookup
+	/*
+		Resolves the logical filter key used to retrieve a custom pill or filter label.
+		Range parameters (e.g. r_c.tsc and r_c.tec) share the same key (r_c),
+		while advanced filter keys have their leading 'a' prefix removed.
+	*/
 	const fieldKey = item.startsWith('r') ? item.split('.')[0] : item.substring(1);
 
 	// Get custom pill
