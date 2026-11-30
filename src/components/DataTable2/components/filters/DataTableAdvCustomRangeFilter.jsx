@@ -8,14 +8,10 @@ export function DataTableAdvCustomRangeFilter({ modes, content, customPill }) {
 		modes.forEach((mode) => {
 			const rangeKey = `r${mode}`;
 
-			['tsc', 'tec'].forEach((boundary) => {
-				const paramKey = `${rangeKey}.${boundary}`;
-
-				setCustomPill(
-					React.cloneElement(customPill, { rangeKey, paramKey }),
-					paramKey
-				);
-			});
+			setCustomPill(
+				React.cloneElement(customPill, { rangeKey }),
+				rangeKey,
+			);
 		});
 	}, [modes, customPill, setCustomPill]);
 

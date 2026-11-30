@@ -359,62 +359,87 @@ function DataTableCardPill2({ isLoading, rowHeight }) {
 		return Boolean(params && Object.keys(params).some(key => key.startsWith('a') || key.startsWith('r')));
 	}, [watchParams]);
 
-	return(
-		displayPillArea &&
-		<div className='datatable-cardpill-area' style={{ minHeight: rowHeight }}>
-			{Object.keys(getAllParams()).map((key) => {
-				if (key.startsWith('a') || key.startsWith('r')) {
-					const value = key.startsWith('r')
-						? getParam(key)
-						: getParam(key, { splitBy: ',' });
+	const params = getAllParams() || {};
 
-					return (
-						(Array.isArray(value) ? value.length > 1 : false) ?
-							value.map(val => (
+	// Groups range parameters by their common key to display one badge per range
+	const badgeItems = Object.keys(params).reduce((items, paramKey) => {
+		if (!paramKey.startsWith('a') && !paramKey.startsWith('r')) {
+			return items;
+		}
+
+		const key = paramKey.startsWith('r')
+			? paramKey.split('.')[0]
+			: paramKey;
+
+		if (!items.some(item => item.key === key)) {
+			items.push({ key, paramKey });
+		}
+
+		return items;
+	}, []);
+
+	return (
+		displayPillArea &&
+			<div className='datatable-cardpill-area' style={{ minHeight: rowHeight }}>
+				{badgeItems.map(({ key, paramKey }) => {
+					if (key.startsWith('a')) {
+						const value = getParam(paramKey, { splitBy: ',' });
+						return Array.isArray(value) && value.length > 1
+							? value.map(val => (
 								<span
-									key={`${key}${val}`}
+									key={`${paramKey}-${val}`}
 									className='datatable-cardpill mx-1'
 								>
 									<DataTableBadge
-										item={key}
+										item={paramKey}
 										value={val}
 										isLoading={isLoading}
-										onRemove={() => removeMultiPill(key, val)}
+										onRemove={() => removeMultiPill(paramKey, val)}
 									/>
 								</span>
 							))
 							:
+								<span
+									key={paramKey}
+									className='datatable-cardpill mx-1'
+								>
+									<DataTableBadge
+										item={paramKey}
+										value={value}
+										isLoading={isLoading}
+										onRemove={() => removeSinglePill(paramKey)}
+									/>
+								</span>
+					}
+
+					if (key.startsWith('r')) {
+						return (
 							<span
-								key={`${key}${value}`}
+								key={key}
 								className='datatable-cardpill mx-1'
 							>
 								<DataTableBadge
 									item={key}
-									value={value}
+									value={getParam(paramKey)}
 									isLoading={isLoading}
-									onRemove={() => removeSinglePill(key)}
 								/>
 							</span>
-					);
-				} else {
+						);
+					}
+
 					return null;
-				}
-			})}
-		</div>
-	)
+				})}
+			</div>
+	);
 }
 
 // Render a filter badge with custom or default content
 function DataTableBadge({ item, value, isLoading, onRemove }) {
 	const { getFilterFieldLabel, getNormalizedFieldItems, getCustomPill } = useDataTableContext();
 	const { t } = useTranslation();
-	let fieldKey;
 
-	if (item.startsWith('r')) {
-		fieldKey = item;
-	} else {
-		fieldKey = item.substring(1);
-	}
+	// Gets the logical field key for custom or default badge lookup
+	const fieldKey = item.startsWith('r') ? item.split('.')[0] : item.substring(1);
 
 	// Get custom pill
 	const CustomBadge = getCustomPill(fieldKey);
@@ -426,6 +451,7 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 	const normalizedFieldItems = getNormalizedFieldItems(fieldKey);
 
 	let displayValue = Array.isArray(value) ? value[0] : value;
+
 	if (normalizedFieldItems) {
 		const matchingItem = normalizedFieldItems.find(item => item.value === displayValue);
 		if (matchingItem) {
@@ -434,9 +460,9 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 	}
 
 	return (
-		<Badge color='primary' pill>
+		<Badge pill color='primary'>
 			{`${getFilterFieldLabel(fieldKey)}: ${displayValue}`}
-			{(isLoading == true) ?
+			{isLoading ?
 				<i
 					className='bi bi-x ps-1'
 					title={t('General|Remove')}
@@ -449,7 +475,7 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 				/>
 			}
 		</Badge>
-	)
+	);
 }
 
 // Inner sorting function
