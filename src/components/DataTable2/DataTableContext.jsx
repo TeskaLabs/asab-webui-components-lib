@@ -282,19 +282,47 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 
 	// Method to update advanced single value filter
 	const updateSingleValueFilter = (field, value) => {
-		// Add/replace value
+		if (Object.keys(externalFilters).length > 0) {
+			_updateFilterParams((params) => {
+				const key = `a${field}`;
+
+				if (params instanceof URLSearchParams) {
+					[...params.keys()].forEach((paramKey) => {
+						if (paramKey.startsWith(key)) {
+							params.delete(paramKey);
+						}
+					});
+
+					params.set(key, value);
+				} else {
+					Object.keys(params).forEach((paramKey) => {
+						if (paramKey.startsWith(key)) {
+							delete params[paramKey];
+						}
+					});
+
+					params[key] = [value];
+				}
+			});
+
+			return;
+		}
+
+		// Legacy behavior: keep the existing implementation
 		if (!disableParams) {
-			let updatedSearchParams = new URLSearchParams();
+			const updatedSearchParams = new URLSearchParams();
+
 			searchParams.forEach((value, key) => {
 				if (!key.startsWith(`a${field}`)) {
 					updatedSearchParams.append(key, value);
 				}
-			})
+			});
 			/*	Only decrease limit when adding the very first filtering.
 				Check original params (including the field being replaced) so that
 				replacing an existing filter does not decrease the limit a second time
 			*/
 			const isFirstFilter = ![...searchParams.entries()].some(([key]) => key.startsWith('a'));
+
 			if (isFirstFilter) {
 				updateLimit("decrease", updatedSearchParams);
 			}
@@ -304,8 +332,8 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 		} else {
 			setStateParams(prevState => {
 				// Add/replace value for non-advanced sorting
-				let updatedState = {};
-				Object.keys(prevState).forEach(key => {
+				const updatedState = {};
+				Object.keys(prevState).forEach((key) => {
 					if (!key.startsWith(`a${field}`)) {
 						updatedState[key] = prevState[key];
 					}
@@ -324,58 +352,77 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 
 	// Method to update advanced multi value filter
 	const updateMultiValueFilter = (field, value) => {
-		let valuesToUpdate = getParam(`a${field}`, {splitBy: ','});
+		let valuesToUpdate = getParam(`a${field}`, { splitBy: ',' });
+
 		if (valuesToUpdate) {
-			if (valuesToUpdate.includes(value) == true) {
-				valuesToUpdate = valuesToUpdate.filter(item => item != value);
+			if (valuesToUpdate.includes(value)) {
+				valuesToUpdate = valuesToUpdate.filter((item) => item != value);
 			} else {
 				valuesToUpdate.push(value);
 			}
-			if (valuesToUpdate && (valuesToUpdate.length > 0)) {
-				if (!disableParams) {
-					setSearchParams((searchParams) => {
-						updateLimit("decrease", searchParams);
-						searchParams.set("p", 1);
-						searchParams.set(`a${field}`, valuesToUpdate);
-						return searchParams;
-					});
-				} else {
-					setStateParams(prevState => {
-						const updatedState = { ...prevState };
-						updateStateLimit("decrease", updatedState);
-						updatedState['p'] = 1;
-						updatedState[`a${field}`] = valuesToUpdate;
-						return updatedState;
-					});
-				}
-			} else {
+
+			if (!valuesToUpdate.length) {
 				clearMultiValueFilter(field);
+				return;
 			}
 		} else {
-			if (!disableParams) {
-				setSearchParams((searchParams) => {
-					updateLimit("decrease", searchParams);
-					searchParams.set("p", 1);
-					searchParams.set(`a${field}`, value);
-					return searchParams;
-				});
-			} else {
-				setStateParams(prevState => {
-					const updatedState = { ...prevState };
-					updateStateLimit("decrease", updatedState);
-					updatedState['p'] = 1;
-					updatedState[`a${field}`] = [value];
-					return updatedState;
-				});
-			}
+			valuesToUpdate = [value];
+		}
+
+		if (Object.keys(externalFilters).length > 0) {
+			_updateFilterParams((params) => {
+				const key = `a${field}`;
+
+				if (params instanceof URLSearchParams) {
+					params.set(key, valuesToUpdate.join(','));
+				} else {
+					params[key] = valuesToUpdate;
+				}
+			});
+
+			return;
+		}
+
+		// Legacy behavior
+		if (!disableParams) {
+			setSearchParams((searchParams) => {
+				updateLimit('decrease', searchParams);
+				searchParams.set('p', 1);
+				searchParams.set(`a${field}`, valuesToUpdate);
+				return searchParams;
+			});
+		} else {
+			setStateParams((prevState) => {
+				const updatedState = { ...prevState };
+
+				updateStateLimit('decrease', updatedState);
+				updatedState.p = 1;
+				updatedState[`a${field}`] = valuesToUpdate;
+
+				return updatedState;
+			});
 		}
 	};
 
 	// Method for clearing values in advanced multi value filter
 	const clearMultiValueFilter = (field) => {
+		if (Object.keys(externalFilters).length > 0) {
+			_updateFilterParams((params) => {
+				if (params instanceof URLSearchParams) {
+					params.delete(`a${field}`);
+				} else {
+					delete params[`a${field}`];
+				}
+			});
+
+			return;
+		}
+
+		// Legacy behavior
 		if (!disableParams) {
 			setSearchParams((prevSearchParams) => {
 				const updatedParams = new URLSearchParams(prevSearchParams);
+
 				updatedParams.delete(`a${field}`);
 				updateLimit("increase", updatedParams);
 				updatedParams.set("p", 1);
@@ -435,9 +482,23 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 
 	// Method for removal a single pill from DataTable2
 	const removeSinglePill = (field) => {
+		if (Object.keys(externalFilters).length > 0) {
+			_updateFilterParams((params) => {
+				if (params instanceof URLSearchParams) {
+					params.delete(field);
+				} else {
+					delete params[field];
+				}
+			});
+
+			return;
+		}
+
+		// Legacy behavior
 		if (!disableParams) {
 			setSearchParams((prevSearchParams) => {
 				const updatedParams = new URLSearchParams(prevSearchParams);
+
 				updatedParams.delete(field);
 				updateLimit("increase", updatedParams);
 				updatedParams.set("p", 1);
@@ -539,25 +600,168 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 		filterFieldsRef.current[fieldKey] = { ...filterFieldsRef.current[fieldKey], fieldLabel };
 	};
 
-	// Registers an external filter and its badge for DataTableCardPill2
+	// Registers an external filter and its badge in the context
 	const registerExternalFilter = useCallback((id, filter) => {
+		// Update the external filters object using its previous state
 		setExternalFilters((prevFilters) => ({
+			// Preserve all previously registered filters
 			...prevFilters,
+
+			// Add the new filter or replace the existing filter with the same id
 			[id]: filter,
 		}));
 	}, []);
 
 	// Removes an external filter registration when its component unmounts
 	const unregisterExternalFilter = useCallback((id) => {
+		// Update the external filters object using its previous state
 		setExternalFilters((prevFilters) => {
+			// Do nothing if the filter is not registered
 			if (!prevFilters[id]) {
 				return prevFilters;
 			}
 
+			// Create a new object without the filter being removed
 			const { [id]: _, ...rest } = prevFilters;
+
+			// Return the updated registry
 			return rest;
 		});
 	}, []);
+
+	// Updates parameters belonging to external filters
+	const updateExternalParams = useCallback((params) => {
+		if (!params || typeof params !== 'object') {
+			return;
+		}
+
+		_updateFilterParams((updatedParams) => {
+			Object.entries(params).forEach(([key, value]) => {
+				if (updatedParams instanceof URLSearchParams) {
+					if (value == null) {
+						updatedParams.delete(key);
+					} else {
+						updatedParams.set(
+							key,
+							Array.isArray(value) ? value.join(',') : String(value),
+						);
+					}
+				} else if (value == null) {
+					delete updatedParams[key];
+				} else {
+					updatedParams[key] = value;
+				}
+			});
+		});
+	}, [disableParams, externalFilters, setSearchParams]);
+
+	// Removes parameters belonging to external filters
+	const removeExternalParams = useCallback((paramKeys) => {
+		if (!Array.isArray(paramKeys) || paramKeys.length === 0) {
+			return;
+		}
+
+		_updateFilterParams((updatedParams) => {
+			paramKeys.forEach((key) => {
+				if (updatedParams instanceof URLSearchParams) {
+					updatedParams.delete(key);
+				} else {
+					delete updatedParams[key];
+				}
+			});
+		});
+	}, [disableParams, externalFilters, setSearchParams]);
+
+
+	// Checks whether a parameter contains a meaningful value
+	const _hasActiveParamValue = (value) => {
+		if (value == null || value === '') {
+			return false;
+		}
+
+		return !Array.isArray(value) || value.length > 0;
+	};
+
+	// Checks whether at least one DataTable or registered external filter is active
+	const _hasActiveFilterPills = (params) => {
+		const externalParamKeys = new Set(
+			Object.values(externalFilters).flatMap(({ paramKeys = [] }) => paramKeys),
+		);
+
+		const hasBuiltInFilters = Object.keys(params).some((key) => (
+			key.startsWith('a')
+			&& !externalParamKeys.has(key)
+			&& _hasActiveParamValue(params[key])
+		));
+
+		const hasExternalFilters = [...externalParamKeys].some((key) => (
+			_hasActiveParamValue(params[key])
+		));
+
+		return hasBuiltInFilters || hasExternalFilters;
+	};
+
+	// Adjusts the limit only when the filter pills row appears or disappears
+	const _adjustLimitForFilterPills = (params, hadPills, hasPills) => {
+		if (hadPills === hasPills) {
+			return;
+		}
+
+		const currentLimit = params instanceof URLSearchParams
+			? parseInt(params.get('i'), 10)
+			: parseInt(params.i, 10);
+
+		if (!Number.isFinite(currentLimit) || currentLimit <= 0) {
+			return;
+		}
+
+		const nextLimit = Math.max(1, currentLimit + (hasPills ? -1 : 1));
+
+		if (params instanceof URLSearchParams) {
+			params.set('i', String(nextLimit));
+		} else {
+			params.i = nextLimit;
+		}
+	};
+
+	// Applies a filter update and adjusts the limit when external filters are registered
+	const _updateFilterParams = (updateParams) => {
+		if (!disableParams) {
+			setSearchParams((prevSearchParams) => {
+				const updatedParams = new URLSearchParams(prevSearchParams);
+				const hadPills = _hasActiveFilterPills(
+					Object.fromEntries(updatedParams.entries()),
+				);
+
+				updateParams(updatedParams);
+
+				const hasPills = _hasActiveFilterPills(
+					Object.fromEntries(updatedParams.entries()),
+				);
+
+				_adjustLimitForFilterPills(updatedParams, hadPills, hasPills);
+				updatedParams.set('p', '1');
+
+				return updatedParams;
+			});
+
+			return;
+		}
+
+		setStateParams((prevState) => {
+			const updatedState = { ...prevState };
+			const hadPills = _hasActiveFilterPills(prevState);
+
+			updateParams(updatedState);
+
+			const hasPills = _hasActiveFilterPills(updatedState);
+
+			_adjustLimitForFilterPills(updatedState, hadPills, hasPills);
+			updatedState.p = 1;
+
+			return updatedState;
+		});
+	};
 
 	// Inner method to update search params
 	const _updateSearchParams = (searchParams, params) => {
@@ -593,6 +797,8 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 		registerExternalFilter,
 		unregisterExternalFilter,
 		externalFilters,
+		updateExternalParams,
+		removeExternalParams,
 		initializeTableParams,
 		resetParams,
 		watchParams: { searchParams, stateParams } // Context value for watching params

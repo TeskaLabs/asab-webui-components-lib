@@ -349,74 +349,84 @@ export function DataTable2({ columns, rows, limit, loading, rowHeight, rowStyle 
 
 }
 
-// Renders built-in and registered external filter pills
 function DataTableCardPill2({ isLoading, rowHeight }) {
-	const { getParam, getAllParams, removeMultiPill, removeSinglePill, externalFilters } = useDataTableContext();
+	const {getParam, getAllParams, removeMultiPill, removeSinglePill, removeExternalParams, externalFilters } = useDataTableContext();
 
 	const params = getAllParams() || {};
 
-	const managedParamKeys = new Set(
-		Object.values(externalFilters).flatMap(
-			({ paramKeys }) => paramKeys,
-		),
+	// Collect parameter keys managed by external filters
+	const externalParamKeys = new Set(
+		Object.values(externalFilters).flatMap(({ paramKeys = [] }) => paramKeys),
 	);
 
-	const badgeItems = Object.keys(params).filter(
-		(paramKey) => paramKey.startsWith('a') && !managedParamKeys.has(paramKey),
-	);
+	// Built-in filters only
+	const badgeItems = Object.keys(params).filter((paramKey) => (
+		paramKey.startsWith('a')
+		&& !externalParamKeys.has(paramKey)
+	));
 
+	// Find active external filters
 	const activeExternalFilters = Object.entries(externalFilters).filter(
-		([, filter]) => filter.paramKeys.some(
-			(key) => params[key] != null && params[key] !== '',
-		),
+		([, filter]) => filter.paramKeys.some((key) => {
+			const value = params[key];
+
+			return value != null
+				&& value !== ''
+				&& (!Array.isArray(value) || value.length > 0);
+		}),
 	);
 
 	const displayPillArea = badgeItems.length > 0 || activeExternalFilters.length > 0;
 
 	return (
-		displayPillArea &&
-		<div className='datatable-cardpill-area' style={{ minHeight: rowHeight }}>
-			{badgeItems.map((paramKey) => {
-				const value = getParam(paramKey, { splitBy: ',' });
+		displayPillArea && (
+			<div className='datatable-cardpill-area' style={{ minHeight: rowHeight }}>
+				{badgeItems.map((paramKey) => {
+					const value = getParam(paramKey, { splitBy: ',' });
 
-				return Array.isArray(value) && value.length > 1
-					? value.map((val) => (
-						<span
-							key={`${paramKey}-${val}`}
-							className='datatable-cardpill mx-1'
-						>
-							<DataTableBadge
-								item={paramKey}
-								value={val}
-								isLoading={isLoading}
-								onRemove={() => removeMultiPill(paramKey, val)}
-							/>
-						</span>
-					))
-					: (
-						<span
-							key={paramKey}
-							className='datatable-cardpill mx-1'
-						>
-							<DataTableBadge
-								item={paramKey}
-								value={value}
-								isLoading={isLoading}
-								onRemove={() => removeSinglePill(paramKey)}
-							/>
-						</span>
-					);
-			})}
+					return Array.isArray(value) && value.length > 1
+						? value.map((val) => (
+							<span
+								key={`${paramKey}-${val}`}
+								className='datatable-cardpill mx-1'
+							>
+								<DataTableBadge
+									item={paramKey}
+									value={val}
+									isLoading={isLoading}
+									onRemove={() => removeMultiPill(paramKey, val)}
+								/>
+							</span>
+						))
+						: (
+							<span
+								key={paramKey}
+								className='datatable-cardpill mx-1'
+							>
+								<DataTableBadge
+									item={paramKey}
+									value={value}
+									isLoading={isLoading}
+									onRemove={() => removeSinglePill(paramKey)}
+								/>
+							</span>
+						);
+				})}
 
-			{activeExternalFilters.map(([id, filter]) => (
-				<span
-					key={id}
-					className='datatable-cardpill mx-1'
-				>
-					{React.cloneElement(filter.badge, { isLoading })}
-				</span>
-			))}
-		</div>
+				{activeExternalFilters.map(([id, filter]) => (
+					<span
+						key={id}
+						className='datatable-cardpill mx-1'
+					>
+						{React.cloneElement(filter.badge, {
+							isLoading,
+							params,
+							onRemove: () => removeExternalParams(filter.paramKeys),
+						})}
+					</span>
+				))}
+			</div>
+		)
 	);
 }
 

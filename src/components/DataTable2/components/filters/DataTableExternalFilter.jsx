@@ -1,29 +1,26 @@
-import React, { useEffect, useMemo } from 'react';
-
+import React, { useEffect } from 'react';
 import { useDataTableContext } from '../../DataTableContext.jsx';
 
-const EMPTY_PARAM_KEYS = [];
+export function DataTableExternalFilter({ id, paramKeys, content: Content, contentProps = {}, badge }) {
+	const { getAllParams, registerExternalFilter, unregisterExternalFilter, updateExternalParams, removeExternalParams } = useDataTableContext();
 
-export function DataTableExternalFilter({ id, content: Content, contentProps = {}, badge, paramKeys = EMPTY_PARAM_KEYS }) {
-	const {updateSingleValueFilter, registerExternalFilter, unregisterExternalFilter } = useDataTableContext();
-
-	const filter = useMemo(() => ({
-		badge,
-		paramKeys
-	}), [badge, paramKeys]);
+	const params = getAllParams() || {};
 
 	useEffect(() => {
-		registerExternalFilter(id, filter);
+		registerExternalFilter(id, {
+			paramKeys,
+			badge,
+		});
 
-		return () => {
-			unregisterExternalFilter(id);
-		};
-	}, [id, filter, registerExternalFilter, unregisterExternalFilter]);
+		return () => unregisterExternalFilter(id);
+	}, [id, paramKeys, badge, registerExternalFilter, unregisterExternalFilter ]);
 
 	return (
 		<Content
 			{...contentProps}
-			updateSingleValueFilter={updateSingleValueFilter}
+			params={params}
+			updateExternalParams={updateExternalParams}
+			removeExternalParams={(keys = paramKeys) => removeExternalParams(keys)}
 		/>
 	);
 }
