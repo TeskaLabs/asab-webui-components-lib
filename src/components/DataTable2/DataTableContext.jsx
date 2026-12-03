@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState, useRef, useEffect } from 'react';
+import React, { createContext, useContext, useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { updateLimit, updateStateLimit, adjustLimitForFilterPills } from './components/utils/updateTableLimit.jsx';
@@ -81,7 +81,7 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 	const [searchParams, setSearchParams] = useSearchParams(defaultParams);
 	const [stateParams, setStateParams] = useState(defaultParams);
 	const filterFieldsRef = useRef({}); // Ref to store filter fields persistently without triggering re-renders
-	const customPillRef = useRef({}); // Ref for store obj with custom pills with individual key access
+	const [externalFilters, setExternalFilters] = useState({}); // Registered external filters and their badges
 	const normalizedInitialParams = useMemo(
 		() => normalizeInitialParams(initialParams),
 		[initialParams],
@@ -539,22 +539,25 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 		filterFieldsRef.current[fieldKey] = { ...filterFieldsRef.current[fieldKey], fieldLabel };
 	};
 
-	//  Retrieves a custom pill component by key
-	const getCustomPill = (key) => {
-		// Return stored pill component or null if doesn't exist
-		return customPillRef.current?.[key] || null;
-	}
+	// Registers an external filter and its badge for DataTableCardPill2
+	const registerExternalFilter = useCallback((id, filter) => {
+		setExternalFilters((prevFilters) => ({
+			...prevFilters,
+			[id]: filter,
+		}));
+	}, []);
 
-	// Stores or updates a custom pill component in the reference
-	const setCustomPill = (pill, field) => {
-		// Initialize ref object if empty
-		if (!customPillRef.current) {
-			customPillRef.current = {};
-		}
+	// Removes an external filter registration when its component unmounts
+	const unregisterExternalFilter = useCallback((id) => {
+		setExternalFilters((prevFilters) => {
+			if (!prevFilters[id]) {
+				return prevFilters;
+			}
 
-		// Store/update the pill component for the specified field
-		customPillRef.current[field] = pill;
-	}
+			const { [id]: _, ...rest } = prevFilters;
+			return rest;
+		});
+	}, []);
 
 	// Inner method to update search params
 	const _updateSearchParams = (searchParams, params) => {
@@ -587,8 +590,9 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 		setNormalizedFieldItems,
 		getNormalizedFieldItems,
 		setFilterFieldLabel,
-		setCustomPill,
-		getCustomPill,
+		registerExternalFilter,
+		unregisterExternalFilter,
+		externalFilters,
 		initializeTableParams,
 		resetParams,
 		watchParams: { searchParams, stateParams } // Context value for watching params

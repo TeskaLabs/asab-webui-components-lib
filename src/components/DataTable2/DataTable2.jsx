@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -349,74 +349,86 @@ export function DataTable2({ columns, rows, limit, loading, rowHeight, rowStyle 
 
 }
 
-// Renders filter pills based on data table filter params
+// Renders built-in and registered external filter pills
 function DataTableCardPill2({ isLoading, rowHeight }) {
-	const { getParam, watchParams, getAllParams, removeMultiPill, removeSinglePill } = useDataTableContext();
+	const { getParam, getAllParams, removeMultiPill, removeSinglePill, externalFilters } = useDataTableContext();
 
-	const displayPillArea = useMemo(() => {
-		const params = getAllParams();
+	const params = getAllParams() || {};
 
-		return Boolean(params && Object.keys(params).some(key => key.startsWith('a')));
-	}, [watchParams]);
+	const managedParamKeys = new Set(
+		Object.values(externalFilters).flatMap(
+			({ managedParams = [] }) => managedParams,
+		),
+	);
 
-	return(
+	const badgeItems = Object.keys(params).filter(
+		(paramKey) => paramKey.startsWith('a') && !managedParamKeys.has(paramKey),
+	);
+
+	const activeExternalFilters = Object.entries(externalFilters).filter(
+		([, filter]) => filter.isActive(params),
+	);
+
+	const displayPillArea = badgeItems.length > 0 || activeExternalFilters.length > 0;
+
+	return (
 		displayPillArea &&
 		<div className='datatable-cardpill-area' style={{ minHeight: rowHeight }}>
-			{Object.keys(getAllParams()).map((key) => {
-				if (key.startsWith('a')) {
-					const value = getParam(key, {splitBy: ','});
-					return (
-						(value.length > 1) ?
-							value.map(val => (
-								<span
-									key={`${key}${val}`}
-									className='datatable-cardpill mx-1'
-								>
-									<DataTableBadge
-										item={key}
-										value={val}
-										isLoading={isLoading}
-										onRemove={() => removeMultiPill(key, val)}
-									/>
-								</span>
-							))
-						:
-							<span
-								key={`${key}${value}`}
-								className='datatable-cardpill mx-1'
-							>
+			{badgeItems.map((paramKey) => {
+				const value = getParam(paramKey, { splitBy: ',' });
+
+				return Array.isArray(value) && value.length > 1
+					? value.map((val) => (
+						<span
+							key={`${paramKey}-${val}`}
+							className='datatable-cardpill mx-1'
+						>
 								<DataTableBadge
-									item={key}
-									value={value}
+									item={paramKey}
+									value={val}
 									isLoading={isLoading}
-									onRemove={() => removeSinglePill(key)}
+									onRemove={() => removeMultiPill(paramKey, val)}
 								/>
 							</span>
-					)
-				} else {
-					return null;
-				}
+					))
+					: (
+						<span
+							key={paramKey}
+							className='datatable-cardpill mx-1'
+						>
+								<DataTableBadge
+									item={paramKey}
+									value={value}
+									isLoading={isLoading}
+									onRemove={() => removeSinglePill(paramKey)}
+								/>
+							</span>
+					);
 			})}
+
+			{activeExternalFilters.map(([id, filter]) => (
+				<span
+					key={id}
+					className='datatable-cardpill mx-1'
+				>
+						{React.cloneElement(filter.badge, { isLoading })}
+					</span>
+			))}
 		</div>
-	)
+	);
 }
 
-// Render a filter badge with custom or default content
+// Render a built-in filter badge with custom or default content
 function DataTableBadge({ item, value, isLoading, onRemove }) {
-	const { getFilterFieldLabel, getNormalizedFieldItems, getCustomPill } = useDataTableContext();
+	const { getFilterFieldLabel, getNormalizedFieldItems } = useDataTableContext();
 	const { t } = useTranslation();
+
 	const fieldKey = item.substring(1);
-
-	// Get custom pill
-	const CustomBadge = getCustomPill(fieldKey);
-
-	if (CustomBadge) {
-		return React.cloneElement(CustomBadge, { isLoading });
-	}
 
 	const normalizedFieldItems = getNormalizedFieldItems(fieldKey);
 
 	let displayValue = Array.isArray(value) ? value[0] : value;
+
 	if (normalizedFieldItems) {
 		const matchingItem = normalizedFieldItems.find(item => item.value === displayValue);
 		if (matchingItem) {
@@ -425,9 +437,9 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 	}
 
 	return (
-		<Badge color='primary' pill>
+		<Badge pill color='primary'>
 			{`${getFilterFieldLabel(fieldKey)}: ${displayValue}`}
-			{(isLoading == true) ?
+			{isLoading ?
 				<i
 					className='bi bi-x ps-1'
 					title={t('General|Remove')}
@@ -440,7 +452,7 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 				/>
 			}
 		</Badge>
-	)
+	);
 }
 
 // Inner sorting function
