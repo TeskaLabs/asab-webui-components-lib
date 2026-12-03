@@ -383,26 +383,26 @@ function DataTableCardPill2({ isLoading, rowHeight }) {
 							key={`${paramKey}-${val}`}
 							className='datatable-cardpill mx-1'
 						>
-								<DataTableBadge
-									item={paramKey}
-									value={val}
-									isLoading={isLoading}
-									onRemove={() => removeMultiPill(paramKey, val)}
-								/>
-							</span>
+							<DataTableBadge
+								item={paramKey}
+								value={val}
+								isLoading={isLoading}
+								onRemove={() => removeMultiPill(paramKey, val)}
+							/>
+						</span>
 					))
 					: (
 						<span
 							key={paramKey}
 							className='datatable-cardpill mx-1'
 						>
-								<DataTableBadge
-									item={paramKey}
-									value={value}
-									isLoading={isLoading}
-									onRemove={() => removeSinglePill(paramKey)}
-								/>
-							</span>
+							<DataTableBadge
+								item={paramKey}
+								value={value}
+								isLoading={isLoading}
+								onRemove={() => removeSinglePill(paramKey)}
+							/>
+						</span>
 					);
 			})}
 
@@ -411,8 +411,8 @@ function DataTableCardPill2({ isLoading, rowHeight }) {
 					key={id}
 					className='datatable-cardpill mx-1'
 				>
-						{React.cloneElement(filter.badge, { isLoading })}
-					</span>
+					{React.cloneElement(filter.badge, { isLoading })}
+				</span>
 			))}
 		</div>
 	);
