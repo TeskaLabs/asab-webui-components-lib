@@ -357,7 +357,7 @@ function DataTableCardPill2({ isLoading, rowHeight }) {
 
 	const managedParamKeys = new Set(
 		Object.values(externalFilters).flatMap(
-			({ managedParams = [] }) => managedParams,
+			({ paramKeys }) => paramKeys,
 		),
 	);
 
@@ -366,7 +366,9 @@ function DataTableCardPill2({ isLoading, rowHeight }) {
 	);
 
 	const activeExternalFilters = Object.entries(externalFilters).filter(
-		([, filter]) => filter.isActive(params),
+		([, filter]) => filter.paramKeys.some(
+			(key) => params[key] != null && params[key] !== '',
+		),
 	);
 
 	const displayPillArea = badgeItems.length > 0 || activeExternalFilters.length > 0;
