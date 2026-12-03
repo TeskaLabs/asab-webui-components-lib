@@ -282,6 +282,7 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 
 	// Method to update advanced single value filter
 	const updateSingleValueFilter = (field, value) => {
+		// Use unified limit handling when external filters are registered
 		if (Object.keys(externalFilters).length > 0) {
 			_updateFilterParams((params) => {
 				const key = `a${field}`;
@@ -370,6 +371,7 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 		}
 
 		if (Object.keys(externalFilters).length > 0) {
+			// Use unified limit handling to account for both built-in and external filters
 			_updateFilterParams((params) => {
 				const key = `a${field}`;
 
@@ -407,6 +409,7 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 	// Method for clearing values in advanced multi value filter
 	const clearMultiValueFilter = (field) => {
 		if (Object.keys(externalFilters).length > 0) {
+			// Use unified limit handling to avoid increasing the limit while other filters are active
 			_updateFilterParams((params) => {
 				if (params instanceof URLSearchParams) {
 					params.delete(`a${field}`);
@@ -483,6 +486,7 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 	// Method for removal a single pill from DataTable2
 	const removeSinglePill = (field) => {
 		if (Object.keys(externalFilters).length > 0) {
+			// Use unified limit handling to check whether the filter pills row disappears
 			_updateFilterParams((params) => {
 				if (params instanceof URLSearchParams) {
 					params.delete(field);
@@ -629,7 +633,7 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 		});
 	}, []);
 
-	// Updates parameters belonging to external filters
+	// Updates parameters belonging to external filters using the unified limit handling
 	const updateExternalParams = useCallback((params) => {
 		if (!params || typeof params !== 'object') {
 			return;
@@ -655,7 +659,7 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 		});
 	}, [disableParams, externalFilters, setSearchParams]);
 
-	// Removes parameters belonging to external filters
+	// Removes external filter parameters and adjusts the limit if the pills row disappears
 	const removeExternalParams = useCallback((paramKeys) => {
 		if (!Array.isArray(paramKeys) || paramKeys.length === 0) {
 			return;
