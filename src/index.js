@@ -22,7 +22,7 @@ export { hexToString } from './utils/hexToString.js';
 export { classifyIPAddress } from './utils/classifyIPAddress.js';
 export { itemExtensionHandler } from './utils/itemExtensionHandler.js';
 export { removeFileExtension } from './utils/removeFileExtension.js';
-export { extractFileName } from './utils/extractFileName.js';
+export { getFileName } from './utils/getFileName.js';
 export { deepMerge } from './utils/deepMerge.jsx';
 export { translateFromContent } from './utils/translateFromContent.js';
 export { ResultCard } from './components/ResultCard/ResultCard';
