@@ -2,7 +2,7 @@
 
 ## 28.2.1
 
-- Implement `extractFileName` function (#102)
+- Implement `getFileName` function (#102)
 
 ## 28.2.0
 
