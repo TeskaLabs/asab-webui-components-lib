@@ -1,5 +1,9 @@
 # CHANGELOG for ASAB WebUI Components
 
+## 28.2.1
+
+- The forgotten initialLimit prop has been removed (#104)
+
 ## 28.2.0
 
 - Unified table initialization parameters under `initialParams` and removed the separate `initialLimit` prop (#98)
