@@ -1,8 +1,10 @@
+import { removeFileExtension } from './removeFileExtension';
+
 /**
  * Extracts the file name from a given path.
  *
  * Supports both Unix (/) and Windows (\) path separators.
- * Optionally removes the file extension.
+ * Optionally removes the file extension using removeFileExtension.
  *
  * Returns an empty string if the input is not a valid non-empty string.
  *
@@ -12,30 +14,25 @@
  * @returns {string} The extracted file name, optionally without its extension.
  */
 export function getFileName(path, { stripExtension = false } = {}) {
-	// Check that the input is a string
+	// Return an empty string if the input is not a valid string
 	if (typeof path !== 'string') {
 		return '';
 	}
 
-	// Remove leading and trailing whitespace
+	// Remove leading and trailing whitespace from the path
 	const value = path.trim();
 
-	// Find the last occurrence of either Unix or Windows path separator
+	// Find the last Unix or Windows path separator
 	const separatorIndex = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'));
 
-	// Extract the last segment of the path
+	// Extract the file name after the last path separator
 	const name = value.slice(separatorIndex + 1);
 
-	// Return the file name with its extension if extension removal is disabled
+	// Return the extracted file name without further processing when extension removal is not requested
 	if (!stripExtension) {
 		return name;
 	}
 
-	// Find the last dot in the file name
-	const dotIndex = name.lastIndexOf('.');
-
-	// Remove the last extension if the dot is not the first or last character
-	return dotIndex > 0 && dotIndex < name.length - 1
-		? name.slice(0, dotIndex)
-		: name;
+	// Remove the file extension while preserving special extensions handled by removeFileExtension
+	return removeFileExtension(name);
 }
