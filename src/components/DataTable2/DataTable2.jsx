@@ -50,7 +50,7 @@ export function DataTableCard2({
 function DataTableCardContent({ columns, loader, loaderParams, header, className, rowHeight, rowStyle, hideFooter, limitValues }) {
 	// Getting application object and PubSub subscription
 	const { app, subscribe } = usePubSub();
-	const { watchParams, getParam, serializeParams, initializeTableParams, resetParams } = useDataTableContext();
+	const { watchParams, getParam, serializeParams, initializeTableParams, resetParams, updateSingleValueFilter, setFilterFieldLabel, getAllParams } = useDataTableContext();
 
 	const [ rows, setRows ] = useState([]);
 	const [ count, setCount ] = useState(0);
@@ -188,7 +188,11 @@ function DataTableCardContent({ columns, loader, loaderParams, header, className
 	return (
 		<div className={`card ${className || ''}`} ref={cardRef}>
 			<CardHeader className='card-header-flex'>
-				{header}
+				{header({
+					getAllParams: getAllParams(),
+					updateSingleValueFilter,
+					setFilterFieldLabel,
+				})}
 			</CardHeader>
 			<CardBody className='datatable2-card-body'>
 				<DataTableCardPill2 isLoading={isLoading} rowHeight={rowHeight}/>
