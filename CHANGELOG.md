@@ -2,7 +2,7 @@
 
 ## 28.2.1
 
-- The forgotten initialLimit prop has been removed (#104)
+- Remove obsoleted initialLimit from DataTable2 (#104)
 
 ## 28.2.0
 
