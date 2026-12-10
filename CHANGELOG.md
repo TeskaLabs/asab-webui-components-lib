@@ -2,7 +2,7 @@
 
 ## 28.2.1
 
-- Implement `getFileName` function (#102)
+- Implement `getFileName` function to extract a file name from a path with or without an extension (#102)
 
 ## 28.2.0
 
