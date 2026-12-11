@@ -50,7 +50,7 @@ export function DataTableCard2({
 function DataTableCardContent({ columns, loader, loaderParams, header, className, rowHeight, rowStyle, hideFooter, limitValues }) {
 	// Getting application object and PubSub subscription
 	const { app, subscribe } = usePubSub();
-	const { watchParams, getParam, serializeParams, initializeTableParams, resetParams, updateSingleValueFilter, setFilterFieldLabel, getAllParams, updateParams } = useDataTableContext();
+	const { watchParams, getParam, serializeParams, initializeTableParams, resetParams, updateSingleValueFilter, setFilterFieldLabel, getAllParams, updateParams, setCustomPill, } = useDataTableContext();
 
 	const [ rows, setRows ] = useState([]);
 	const [ count, setCount ] = useState(0);
@@ -193,6 +193,7 @@ function DataTableCardContent({ columns, loader, loaderParams, header, className
 					updateSingleValueFilter,
 					setFilterFieldLabel,
 					updateParams,
+					setCustomPill,
 				})}
 			</CardHeader>
 			<CardBody className='datatable2-card-body'>
@@ -412,16 +413,11 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 	const { t } = useTranslation();
 	const fieldKey = item.substring(1);
 
-	// Get custom pill
-	const CustomBadge = getCustomPill(fieldKey);
-
-	if (CustomBadge) {
-		return React.cloneElement(CustomBadge, { isLoading });
-	}
-
+	const CustomPill = getCustomPill(fieldKey);
 	const normalizedFieldItems = getNormalizedFieldItems(fieldKey);
 
 	let displayValue = Array.isArray(value) ? value[0] : value;
+
 	if (normalizedFieldItems) {
 		const matchingItem = normalizedFieldItems.find(item => item.value === displayValue);
 		if (matchingItem) {
@@ -431,21 +427,30 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 
 	return (
 		<Badge color='primary' pill>
-			{`${getFilterFieldLabel(fieldKey)}: ${displayValue}`}
-			{(isLoading == true) ?
+			{CustomPill ? (
+				<CustomPill
+					value={displayValue}
+					fieldKey={fieldKey}
+					label={getFilterFieldLabel(fieldKey)}
+				/>
+			) : (
+				`${getFilterFieldLabel(fieldKey)}: ${displayValue}`
+			)}
+
+			{isLoading ? (
 				<i
 					className='bi bi-x ps-1'
 					title={t('General|Remove')}
 				/>
-			:
+			) : (
 				<i
 					className='bi bi-x ps-1 datatable-cardpill-icon'
 					title={t('General|Remove')}
 					onClick={onRemove}
 				/>
-			}
+			)}
 		</Badge>
-	)
+	);
 }
 
 // Inner sorting function

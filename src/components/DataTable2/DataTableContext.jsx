@@ -596,7 +596,7 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 	}
 
 	// Stores or updates a custom pill component in the reference
-	const setCustomPill = (pill, field) => {
+	const setCustomPill = (field, pill) => {
 		// Initialize ref object if empty
 		if (!customPillRef.current) {
 			customPillRef.current = {};
