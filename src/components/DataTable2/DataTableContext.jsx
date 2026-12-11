@@ -315,6 +315,63 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 		}
 	};
 
+	const updateParams = (paramsToSet, paramsToRemove = []) => {
+		if (!disableParams) {
+			setSearchParams((prevSearchParams) => {
+				const updatedParams = new URLSearchParams(prevSearchParams);
+
+				const hadFilterPills = [...prevSearchParams.keys()]
+					.some(key => key.startsWith('a'));
+
+				paramsToRemove.forEach(key => updatedParams.delete(key));
+
+				Object.entries(paramsToSet).forEach(([key, value]) => {
+					updatedParams.set(key, value);
+				});
+
+				const hasFilterPills = [...updatedParams.keys()]
+					.some(key => key.startsWith('a'));
+
+				if (!hadFilterPills && hasFilterPills) {
+					updateLimit('decrease', updatedParams);
+				} else if (hadFilterPills && !hasFilterPills) {
+					updateLimit('increase', updatedParams);
+				}
+
+				updatedParams.set('p', 1);
+
+				return updatedParams;
+			});
+		} else {
+			setStateParams((prevState) => {
+				const updatedState = { ...prevState };
+
+				const hadFilterPills = Object.keys(prevState)
+					.some(key => key.startsWith('a'));
+
+				paramsToRemove.forEach(key => delete updatedState[key]);
+
+				Object.entries(paramsToSet).forEach(([key, value]) => {
+					updatedState[key] = [value];
+				});
+
+				const hasFilterPills = Object.keys(updatedState)
+					.some(key => key.startsWith('a'));
+
+				if (!hadFilterPills && hasFilterPills) {
+					updateStateLimit('decrease', updatedState);
+				} else if (hadFilterPills && !hasFilterPills) {
+					updateStateLimit('increase', updatedState);
+				}
+
+				updatedState.p = 1;
+
+				return updatedState;
+			});
+		}
+	};
+
+
 	// Method to update advanced multi value filter
 	const updateMultiValueFilter = (field, value) => {
 		let valuesToUpdate = getParam(`a${field}`, {splitBy: ','});
@@ -539,7 +596,7 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 	}
 
 	// Stores or updates a custom pill component in the reference
-	const setCustomPill = (pill, field) => {
+	const setCustomPill = (field, pill) => {
 		// Initialize ref object if empty
 		if (!customPillRef.current) {
 			customPillRef.current = {};
@@ -584,6 +641,7 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 		getCustomPill,
 		initializeTableParams,
 		resetParams,
+		updateParams,
 		watchParams: { searchParams, stateParams } // Context value for watching params
 	}), [searchParams, stateParams]);
 
