@@ -1,8 +1,12 @@
 # CHANGELOG for ASAB WebUI Components
 
-## 28.2.1
+## 28.2.2
 
 - Implement `getFileName` function to extract a file name from a path with or without an extension (#102)
+
+## 28.2.1
+
+- Remove obsoleted initialLimit from DataTable2 (#104)
 
 ## 28.2.0
 

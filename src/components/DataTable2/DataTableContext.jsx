@@ -76,8 +76,8 @@ const mergeInitialParamsIntoState = (targetState, initParams) =>
 	});
 
 // AppContextProvider component to wrap the application and provide the context
-const DataTableContextProvider = ({ children, disableParams, initialLimit, initialParams }) => {
-	const defaultParams = { p: 1, i: initialLimit };
+const DataTableContextProvider = ({ children, disableParams, initialParams }) => {
+	const defaultParams = { p: 1 };
 	const [searchParams, setSearchParams] = useSearchParams(defaultParams);
 	const [stateParams, setStateParams] = useState(defaultParams);
 	const filterFieldsRef = useRef({}); // Ref to store filter fields persistently without triggering re-renders
@@ -89,13 +89,6 @@ const DataTableContextProvider = ({ children, disableParams, initialLimit, initi
 
 	const initialParamsRef = useRef(normalizedInitialParams);
 	initialParamsRef.current = normalizedInitialParams;
-
-	// TODO: Unify initialLimit and initialParams. This is a weird design; initialLimit is obsoleted by the introduction of initialParams
-	useEffect(() => {
-		if (initialLimit && initialParams) {
-			console.warn('DataTable2: initialLimit and initialParams cannot be used together. initialParams will be ignored.');
-		}
-	}, []);
 
 	/*
 		Resets filters, sorting and search back to the latest `initialParams` defaults
