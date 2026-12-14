@@ -5,8 +5,8 @@ import { validateDateTime } from '../utils/validateDateTime.jsx';
 const SECONDS_PRECISION = 2;
 const DURATION_FORMAT = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds'];
 
-/** Unix / calendar timestamps (seconds or ms) are usually above this; smaller numbers are treated as a ms interval (case 2). */
-const MS_INTERVAL_MAX = 1e11;
+/** Numbers at or above this are treated as Unix time in seconds (case 3); smaller numbers are a seconds timeline (case 2). */
+const UNIX_TIMESTAMP_SECONDS_MIN = 1e9;
 
 function isValidDate(date) {
 	return date instanceof Date && !Number.isNaN(date.getTime());
@@ -23,6 +23,17 @@ function normalizeInput(input) {
 function resolveSecondsFromStartEnd(start, end) {
 	if (start == null || end == null) {
 		return undefined;
+	}
+
+	if (start instanceof Date || end instanceof Date) {
+		const startDate = start instanceof Date ? start : validateDateTime(start);
+		const endDate = end instanceof Date ? end : validateDateTime(end);
+
+		if (!isValidDate(startDate) || !isValidDate(endDate)) {
+			return undefined;
+		}
+
+		return differenceInSeconds(endDate, startDate);
 	}
 
 	if (
@@ -46,19 +57,20 @@ function resolveSecondsFromStartEnd(start, end) {
 
 		const max = Math.max(Math.abs(start), Math.abs(end));
 
-		// Numeric start/end below threshold: milliseconds on a timeline (e.g. 0 … 93784000).
-		if (max < MS_INTERVAL_MAX) {
-			return (end - start) / 1000;
+		// Unix timestamps in seconds (e.g. 1694691607 … 1714691607).
+		if (max >= UNIX_TIMESTAMP_SECONDS_MIN) {
+			const startDate = validateDateTime(start);
+			const endDate = validateDateTime(end);
+
+			if (!isValidDate(startDate) || !isValidDate(endDate)) {
+				return undefined;
+			}
+
+			return differenceInSeconds(endDate, startDate);
 		}
 
-		const startDate = validateDateTime(start);
-		const endDate = validateDateTime(end);
-
-		if (!isValidDate(startDate) || !isValidDate(endDate)) {
-			return undefined;
-		}
-
-		return differenceInSeconds(endDate, startDate);
+		// Relative timeline in seconds (e.g. 0 … 93784).
+		return end - start;
 	}
 
 	return undefined;
@@ -106,8 +118,8 @@ function formatSecondsDuration(seconds, locale) {
 	Formats a duration for display.
 
 	Case 1: `value` — total length in seconds (number).
-	Case 2: `start` + `end` — numeric ms offsets (e.g. 0 and 93784 * 1000) when both < 1e11.
-	Case 3: `start` + `end` — datetimes (ISO string, BigInt, unix number, …) via validateDateTime.
+	Case 2: `start` + `end` — numeric seconds on a timeline (e.g. 0 and 93784).
+	Case 3: `start` + `end` — datetimes (`Date`, ISO string, BigInt, Unix seconds ≥ 1e9, …).
 */
 export const getFormattedTimeDuration = (input, locale) => {
 	const { value, start, end } = normalizeInput(input);

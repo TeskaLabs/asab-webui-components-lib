@@ -81,19 +81,19 @@ timeToString('2025-01-02T03:04:05.123456Z', 'long', false, cs);
 ```
 <DateTimeDuration value={3600} />
 <DateTimeDuration value={4215} />
-<DateTimeDuration start={0} end={93784 * 1000} />
+<DateTimeDuration start={0} end={93784} />
 <DateTimeDuration start="2025-01-01T00:00:00Z" end="2025-01-02T20:15:00Z" />
 ```
 
 `props`
   - value ('number') - total duration in seconds (case 1); omit when using `start` + `end`
-  - start, end - interval endpoints (case 2: numeric ms offsets when both &lt; 1e11; case 3: datetimes via `validateDateTime`)
+  - start, end - interval endpoints (case 2: numeric seconds timeline; case 3: datetimes via `validateDateTime` / `Date`)
 
 ## timeToStringDuration
 
 ```
 timeToStringDuration(3600);
-timeToStringDuration({ start: 0, end: 93784 * 1000 });
+timeToStringDuration({ start: 0, end: 93784 });
 ```
 
 ```

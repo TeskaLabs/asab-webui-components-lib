@@ -8,7 +8,7 @@ import { InvalidDate } from '../components/InvalidDate.jsx';
 	Displays a duration in a localized, human-readable form (date-fns formatDuration).
 
 	- value: total duration in seconds
-	- start + end: interval as ms offsets (numbers < 1e11) or as datetimes (strings, BigInt, unix, …)
+	- start + end: interval in seconds (e.g. 0 … 93784) or between datetimes (`Date`, ISO, Unix ≥ 1e9, …)
 */
 export function DateTimeDuration(props) {
 	const hasTotalSeconds = props.value != null && props.value !== '';
