@@ -1,13 +1,21 @@
 import React from 'react';
 
 import { getFormattedTimeDuration } from './getFormattedTimeDuration.js';
+import useDateFNSLocale from '../utils/useDateFNSLocale';
+import { InvalidDate } from '../components/InvalidDate.jsx';
 
 /*
-	Component that displays a duration (delta time in seconds) in a human
-	readable form (e.g. "1h 10m 5s") and shows the raw value on hover
+	Displays a duration in a localized, human-readable form (date-fns formatDuration).
+
+	- value: total duration in seconds
+	- start + end: interval as ms offsets (numbers < 1e11) or as datetimes (strings, BigInt, unix, …)
 */
 export function DateTimeDuration(props) {
-	if (props.value == undefined) {
+	const hasTotalSeconds = props.value != null && props.value !== '';
+	const hasInterval = props.start != null && props.end != null;
+
+	// Enough input: either `value` alone, or both `start` and `end` (not all three).
+	if (!hasTotalSeconds && !hasInterval) {
 		return (
 			<span className='datetime'>{' '}</span>
 		);
@@ -16,21 +24,27 @@ export function DateTimeDuration(props) {
 	return <DateTimeDurationValue {...props} />;
 }
 
-// DateTime value component with hooks
 function DateTimeDurationValue(props) {
-	const duration = getFormattedTimeDuration(props.value);
+	const locale = useDateFNSLocale();
+	const duration = getFormattedTimeDuration(
+		{
+			value: props?.value,
+			start: props?.start,
+			end: props?.end,
+		},
+		locale,
+	);
 
-	// Check for invalid value from getFormattedTimeDuration method
 	if (duration.duration === 'Invalid value') {
 		return (
-			<InvalidDate value={props.value} />
+			<InvalidDate value={duration.value} />
 		);
 	}
 
 	return (
 		<span
 			className='datetime text-nowrap'
-			title={duration.value} // Show the raw value (in seconds) on hover
+			title={duration.value}
 		>
 			<i className='bi bi-watch pe-1' />
 			{duration.duration}

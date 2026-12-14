@@ -1,9 +1,9 @@
 import { getFormattedTimeDuration } from './getFormattedTimeDuration.js';
 
-// Returns a duration (delta time in seconds) as a human readable string, e.g. "1h 10m 5s"
-export const timeToStringDuration = (value) => {
-	const result = getFormattedTimeDuration(value);
+// Localized duration string; accepts the same input shape as getFormattedTimeDuration.
+export const timeToStringDuration = (input, locale) => {
+	const result = getFormattedTimeDuration(input, locale);
 	return result.duration;
-}
+};
 
 export default timeToStringDuration;
