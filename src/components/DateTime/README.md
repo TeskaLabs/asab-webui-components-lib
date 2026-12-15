@@ -87,7 +87,11 @@ timeToString('2025-01-02T03:04:05.123456Z', 'long', false, cs);
 
 `props`
   - value ('number') - total duration in seconds (case 1); omit when using `start` + `end`
-  - start, end - interval endpoints (case 2: numeric seconds timeline; case 3: datetimes via `validateDateTime` / `Date`)
+  - start, end - interval endpoints (case 2: numeric seconds timeline; case 3: datetimes via `validateDateTime` / `Date`); end must be after start
+  - `value` must be ≥ 0; negative durations and intervals with end ≤ start are invalid
+  - If `start` or `end` is set, `value` is ignored (interval mode)
+
+Numeric `start`/`end` with both values below `1e9` are interpreted as a **seconds timeline** (0 … 93784), not Unix time. Unix timestamps use values ≥ `1e9` or ISO / `Date` / BigInt.
 
 ## timeToStringDuration
 

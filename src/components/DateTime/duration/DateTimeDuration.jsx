@@ -5,10 +5,13 @@ import useDateFNSLocale from '../utils/useDateFNSLocale';
 import { InvalidDate } from '../components/InvalidDate.jsx';
 
 /*
-	Displays a duration in a localized, human-readable form (date-fns formatDuration).
+	Localized duration (date-fns formatDuration + shell language → cs/pl/en).
 
-	- value: total duration in seconds
-	- start + end: interval in seconds (e.g. 0 … 93784) or between datetimes (`Date`, ISO, Unix ≥ 1e9, …)
+	Props (mutually exclusive in practice):
+		- value — total seconds (≥ 0)
+		- start + end — interval;
+	If both are passed, start/end win. Invalid input uses InvalidDate (same UX as absolute DateTime).
+	Hover title: length in seconds (see getFormattedTimeDuration value field).
 */
 export function DateTimeDuration(props) {
 	const hasTotalSeconds = props.value != null && props.value !== '';
