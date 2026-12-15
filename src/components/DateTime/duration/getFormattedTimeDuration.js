@@ -12,6 +12,30 @@ function isValidDate(date) {
 	return date instanceof Date && !Number.isNaN(date.getTime());
 }
 
+/** `validateDateTime` may return a `Date` or an ISO string (e.g. SP-Lang BigInt). */
+function toDateFromValidateDateTime(value) {
+	const datetime = validateDateTime(value);
+
+	if (datetime === 'Invalid Date') {
+		return undefined;
+	}
+
+	if (datetime instanceof Date) {
+		return isValidDate(datetime) ? datetime : undefined;
+	}
+
+	const date = new Date(datetime);
+	return isValidDate(date) ? date : undefined;
+}
+
+function resolveDateTimeEndpoint(value) {
+	if (value instanceof Date) {
+		return isValidDate(value) ? value : undefined;
+	}
+
+	return toDateFromValidateDateTime(value);
+}
+
 function differenceInSecondsPrecise(endDate, startDate) {
 	return (endDate.getTime() - startDate.getTime()) / 1000;
 }
@@ -30,10 +54,10 @@ function resolveSecondsFromStartEnd(start, end) {
 	}
 
 	if (start instanceof Date || end instanceof Date) {
-		const startDate = start instanceof Date ? start : validateDateTime(start);
-		const endDate = end instanceof Date ? end : validateDateTime(end);
+		const startDate = resolveDateTimeEndpoint(start);
+		const endDate = resolveDateTimeEndpoint(end);
 
-		if (!isValidDate(startDate) || !isValidDate(endDate)) {
+		if (startDate == null || endDate == null) {
 			return undefined;
 		}
 
@@ -44,10 +68,10 @@ function resolveSecondsFromStartEnd(start, end) {
 		typeof start === 'string' || typeof end === 'string'
 		|| typeof start === 'bigint' || typeof end === 'bigint'
 	) {
-		const startDate = validateDateTime(start);
-		const endDate = validateDateTime(end);
+		const startDate = toDateFromValidateDateTime(start);
+		const endDate = toDateFromValidateDateTime(end);
 
-		if (!isValidDate(startDate) || !isValidDate(endDate)) {
+		if (startDate == null || endDate == null) {
 			return undefined;
 		}
 
@@ -63,10 +87,10 @@ function resolveSecondsFromStartEnd(start, end) {
 
 		// Unix timestamps in seconds (e.g. 1694691607 … 1714691607).
 		if (max >= UNIX_TIMESTAMP_SECONDS_MIN) {
-			const startDate = validateDateTime(start);
-			const endDate = validateDateTime(end);
+			const startDate = toDateFromValidateDateTime(start);
+			const endDate = toDateFromValidateDateTime(end);
 
-			if (!isValidDate(startDate) || !isValidDate(endDate)) {
+			if (startDate == null || endDate == null) {
 				return undefined;
 			}
 
