@@ -1,4 +1,4 @@
-import { differenceInSeconds, formatDuration, intervalToDuration } from 'date-fns';
+import { formatDuration, intervalToDuration } from 'date-fns';
 
 import { validateDateTime } from '../utils/validateDateTime.jsx';
 
@@ -10,6 +10,10 @@ const UNIX_TIMESTAMP_SECONDS_MIN = 1e9;
 
 function isValidDate(date) {
 	return date instanceof Date && !Number.isNaN(date.getTime());
+}
+
+function differenceInSecondsPrecise(endDate, startDate) {
+	return (endDate.getTime() - startDate.getTime()) / 1000;
 }
 
 function normalizeInput(input) {
@@ -33,7 +37,7 @@ function resolveSecondsFromStartEnd(start, end) {
 			return undefined;
 		}
 
-		return differenceInSeconds(endDate, startDate);
+		return differenceInSecondsPrecise(endDate, startDate);
 	}
 
 	if (
@@ -47,7 +51,7 @@ function resolveSecondsFromStartEnd(start, end) {
 			return undefined;
 		}
 
-		return differenceInSeconds(endDate, startDate);
+		return differenceInSecondsPrecise(endDate, startDate);
 	}
 
 	if (typeof start === 'number' && typeof end === 'number') {
@@ -66,7 +70,7 @@ function resolveSecondsFromStartEnd(start, end) {
 				return undefined;
 			}
 
-			return differenceInSeconds(endDate, startDate);
+			return differenceInSecondsPrecise(endDate, startDate);
 		}
 
 		// Relative timeline in seconds (e.g. 0 … 93784).
@@ -80,7 +84,7 @@ function localizedSecondsUnit(locale) {
 	const localeOptions = locale ? { locale } : {};
 	const zeroLabel = formatDuration(
 		{ seconds: 0 },
-		{ ...localeOptions, format: ['seconds'] },
+		{ ...localeOptions, format: ['seconds'], zero: true },
 	);
 	const stripped = zeroLabel.replace(/^0\s*/, '').trim();
 	return stripped || 'seconds';
@@ -107,7 +111,7 @@ function formatSecondsDuration(seconds, locale) {
 	if (!formatted) {
 		formatted = formatDuration(
 			{ seconds: 0 },
-			{ ...localeOptions, format: ['seconds'] },
+			{ ...localeOptions, format: ['seconds'], zero: true },
 		);
 	}
 
@@ -138,14 +142,18 @@ export const getFormattedTimeDuration = (input, locale) => {
 			return { duration: 'Invalid value', value: { start, end } };
 		}
 
-		rawTitle = seconds;
+		rawTitle = Number.isInteger(seconds)
+			? seconds
+			: parseFloat(seconds.toFixed(SECONDS_PRECISION));
 	} else if (value == null || value === '') {
 		return { duration: 'Invalid value', value };
 	} else if (!Number.isFinite(Number(value))) {
 		return { duration: 'Invalid value', value };
 	} else {
 		seconds = Number(value);
-		rawTitle = seconds;
+		rawTitle = Number.isInteger(seconds)
+			? seconds
+			: parseFloat(seconds.toFixed(SECONDS_PRECISION));
 	}
 
 	return {
