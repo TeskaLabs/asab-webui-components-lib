@@ -539,7 +539,7 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 	}
 
 	// Stores or updates a custom pill component in the reference
-	const setCustomPill = (pill, field) => {
+	const setCustomPill = (field, pill) => {
 		// Initialize ref object if empty
 		if (!customPillRef.current) {
 			customPillRef.current = {};
@@ -548,6 +548,99 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 		// Store/update the pill component for the specified field
 		customPillRef.current[field] = pill;
 	}
+
+	const updateParams = (paramsToSet = {}, paramsToRemove = []) => {
+		const hasFilterPillsToSet = Object.keys(paramsToSet).some(key => key.startsWith('a'));
+
+		if (!disableParams) {
+			setSearchParams(prevSearchParams => {
+				const updatedParams = new URLSearchParams(prevSearchParams);
+
+				const isFirstFilter = ![...prevSearchParams.entries()]
+					.some(([key]) => key.startsWith('a'));
+
+				// Remove parameters.
+				paramsToRemove.forEach(key => updatedParams.delete(key));
+
+				const hasFilterPillsAfterRemove = [...updatedParams.entries()]
+					.some(([key]) => key.startsWith('a'));
+
+				// Decrease limit before adding the first filter.
+				if (isFirstFilter && hasFilterPillsToSet) {
+					updateLimit('decrease', updatedParams);
+				}
+
+				// Increase limit after removing the last filter.
+				if (!isFirstFilter && !hasFilterPillsAfterRemove && !hasFilterPillsToSet) {
+					updateLimit('increase', updatedParams);
+				}
+
+				// Set parameters.
+				Object.entries(paramsToSet).forEach(([key, value]) => {
+					updatedParams.set(key, value);
+				});
+
+				updatedParams.set('p', 1);
+
+				return updatedParams;
+			});
+		} else {
+			setStateParams(prevState => {
+				const updatedState = { ...prevState };
+
+				const isFirstFilter = !Object.keys(prevState)
+					.some(key => key.startsWith('a'));
+
+				// Remove parameters.
+				paramsToRemove.forEach(key => delete updatedState[key]);
+
+				const hasFilterPillsAfterRemove = Object.keys(updatedState)
+					.some(key => key.startsWith('a'));
+
+				// Decrease limit before adding the first filter.
+				if (isFirstFilter && hasFilterPillsToSet) {
+					updateStateLimit('decrease', updatedState);
+				}
+
+				// Increase limit after removing the last filter.
+				if (!isFirstFilter && !hasFilterPillsAfterRemove && !hasFilterPillsToSet) {
+					updateStateLimit('increase', updatedState);
+				}
+
+				// Set parameters.
+				Object.entries(paramsToSet).forEach(([key, value]) => {
+					updatedState[key] = [value];
+				});
+
+				updatedState.p = 1;
+
+				return updatedState;
+			});
+		}
+	};
+
+	const registerExternalFilter = (field, { label, pill } = {}) => {
+		if (label) {
+			filterFieldsRef.current[field] = {
+				...filterFieldsRef.current[field],
+				fieldLabel: label,
+			};
+		}
+
+		if (pill) {
+			customPillRef.current[field] = pill;
+		}
+	};
+
+	const updateExternalFilters = ({ set = {}, remove = [] } = {}) => {
+		const paramsToSet = Object.fromEntries(
+			Object.entries(set).map(([field, value]) => [`a${field}`, value]),
+		);
+
+		const paramsToRemove = remove.map(field => `a${field}`);
+
+		updateParams(paramsToSet, paramsToRemove);
+	};
 
 	// Inner method to update search params
 	const _updateSearchParams = (searchParams, params) => {
@@ -584,6 +677,8 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 		getCustomPill,
 		initializeTableParams,
 		resetParams,
+		registerExternalFilter,
+		updateExternalFilters,
 		watchParams: { searchParams, stateParams } // Context value for watching params
 	}), [searchParams, stateParams]);
 
