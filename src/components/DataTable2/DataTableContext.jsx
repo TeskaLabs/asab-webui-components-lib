@@ -606,6 +606,29 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 		customPillRef.current[field] = pill;
 	}
 
+	const registerExternalFilter = (field, { label, pill } = {}) => {
+		if (label) {
+			filterFieldsRef.current[field] = {
+				...filterFieldsRef.current[field],
+				fieldLabel: label,
+			};
+		}
+
+		if (pill) {
+			customPillRef.current[field] = pill;
+		}
+	};
+
+	const updateExternalFilters = ({ set = {}, remove = [] } = {}) => {
+		const paramsToSet = Object.fromEntries(
+			Object.entries(set).map(([field, value]) => [`a${field}`, value]),
+		);
+
+		const paramsToRemove = remove.map(field => `a${field}`);
+
+		updateParams(paramsToSet, paramsToRemove);
+	};
+
 	// Inner method to update search params
 	const _updateSearchParams = (searchParams, params) => {
 		const updatedParams = new URLSearchParams(searchParams);
@@ -641,7 +664,8 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 		getCustomPill,
 		initializeTableParams,
 		resetParams,
-		updateParams,
+		registerExternalFilter,
+		updateExternalFilters,
 		watchParams: { searchParams, stateParams } // Context value for watching params
 	}), [searchParams, stateParams]);
 
