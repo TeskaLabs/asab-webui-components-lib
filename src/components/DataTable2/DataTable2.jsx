@@ -428,11 +428,10 @@ function DataTableBadge({ item, value, isLoading, onRemove }) {
 	return (
 		<Badge color='primary' pill>
 			{CustomPill ? (
-				<CustomPill
-					value={displayValue}
-					fieldKey={fieldKey}
-					label={getFilterFieldLabel(fieldKey)}
-				/>
+				<>
+					{getFilterFieldLabel(fieldKey)}:{' '}
+					<CustomPill value={displayValue} fieldKey={fieldKey} />
+				</>
 			) : (
 				`${getFilterFieldLabel(fieldKey)}: ${displayValue}`
 			)}
