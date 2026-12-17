@@ -315,63 +315,6 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 		}
 	};
 
-	const updateParams = (paramsToSet, paramsToRemove = []) => {
-		if (!disableParams) {
-			setSearchParams((prevSearchParams) => {
-				const updatedParams = new URLSearchParams(prevSearchParams);
-
-				const hadFilterPills = [...prevSearchParams.keys()]
-					.some(key => key.startsWith('a'));
-
-				paramsToRemove.forEach(key => updatedParams.delete(key));
-
-				Object.entries(paramsToSet).forEach(([key, value]) => {
-					updatedParams.set(key, value);
-				});
-
-				const hasFilterPills = [...updatedParams.keys()]
-					.some(key => key.startsWith('a'));
-
-				if (!hadFilterPills && hasFilterPills) {
-					updateLimit('decrease', updatedParams);
-				} else if (hadFilterPills && !hasFilterPills) {
-					updateLimit('increase', updatedParams);
-				}
-
-				updatedParams.set('p', 1);
-
-				return updatedParams;
-			});
-		} else {
-			setStateParams((prevState) => {
-				const updatedState = { ...prevState };
-
-				const hadFilterPills = Object.keys(prevState)
-					.some(key => key.startsWith('a'));
-
-				paramsToRemove.forEach(key => delete updatedState[key]);
-
-				Object.entries(paramsToSet).forEach(([key, value]) => {
-					updatedState[key] = [value];
-				});
-
-				const hasFilterPills = Object.keys(updatedState)
-					.some(key => key.startsWith('a'));
-
-				if (!hadFilterPills && hasFilterPills) {
-					updateStateLimit('decrease', updatedState);
-				} else if (hadFilterPills && !hasFilterPills) {
-					updateStateLimit('increase', updatedState);
-				}
-
-				updatedState.p = 1;
-
-				return updatedState;
-			});
-		}
-	};
-
-
 	// Method to update advanced multi value filter
 	const updateMultiValueFilter = (field, value) => {
 		let valuesToUpdate = getParam(`a${field}`, {splitBy: ','});
@@ -605,6 +548,76 @@ const DataTableContextProvider = ({ children, disableParams, initialParams }) =>
 		// Store/update the pill component for the specified field
 		customPillRef.current[field] = pill;
 	}
+
+	const updateParams = (paramsToSet = {}, paramsToRemove = []) => {
+		const hasFilterPillsToSet = Object.keys(paramsToSet).some(key => key.startsWith('a'));
+
+		if (!disableParams) {
+			setSearchParams(prevSearchParams => {
+				const updatedParams = new URLSearchParams(prevSearchParams);
+
+				const isFirstFilter = ![...prevSearchParams.entries()]
+					.some(([key]) => key.startsWith('a'));
+
+				// Remove parameters.
+				paramsToRemove.forEach(key => updatedParams.delete(key));
+
+				const hasFilterPillsAfterRemove = [...updatedParams.entries()]
+					.some(([key]) => key.startsWith('a'));
+
+				// Decrease limit before adding the first filter.
+				if (isFirstFilter && hasFilterPillsToSet) {
+					updateLimit('decrease', updatedParams);
+				}
+
+				// Increase limit after removing the last filter.
+				if (!isFirstFilter && !hasFilterPillsAfterRemove && !hasFilterPillsToSet) {
+					updateLimit('increase', updatedParams);
+				}
+
+				// Set parameters.
+				Object.entries(paramsToSet).forEach(([key, value]) => {
+					updatedParams.set(key, value);
+				});
+
+				updatedParams.set('p', 1);
+
+				return updatedParams;
+			});
+		} else {
+			setStateParams(prevState => {
+				const updatedState = { ...prevState };
+
+				const isFirstFilter = !Object.keys(prevState)
+					.some(key => key.startsWith('a'));
+
+				// Remove parameters.
+				paramsToRemove.forEach(key => delete updatedState[key]);
+
+				const hasFilterPillsAfterRemove = Object.keys(updatedState)
+					.some(key => key.startsWith('a'));
+
+				// Decrease limit before adding the first filter.
+				if (isFirstFilter && hasFilterPillsToSet) {
+					updateStateLimit('decrease', updatedState);
+				}
+
+				// Increase limit after removing the last filter.
+				if (!isFirstFilter && !hasFilterPillsAfterRemove && !hasFilterPillsToSet) {
+					updateStateLimit('increase', updatedState);
+				}
+
+				// Set parameters.
+				Object.entries(paramsToSet).forEach(([key, value]) => {
+					updatedState[key] = [value];
+				});
+
+				updatedState.p = 1;
+
+				return updatedState;
+			});
+		}
+	};
 
 	const registerExternalFilter = (field, { label, pill } = {}) => {
 		if (label) {
